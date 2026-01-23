@@ -25,6 +25,7 @@ class UIRenderer:
         self.colors = colors or NeonColors()
         self.btns = None
         self.timer_label = None
+        self.scores_label = None
     
     def clear_frame(self):
         """Clear all widgets from main frame."""
@@ -276,20 +277,32 @@ class UIRenderer:
             return
         for r in range(8):
             for c in range(8):
-                b = self.btns[r][c]
-                b.config(text='□', state='disabled', bg='#2a2a3e', fg=self.colors.GRAY_TEXT)
+                try:
+                    if self.btns[r][c].winfo_exists():
+                        b = self.btns[r][c]
+                        b.config(text='□', state='disabled', bg='#2a2a3e', fg=self.colors.GRAY_TEXT)
+                except Exception:
+                    pass
     
     def update_scores(self, scores):
         """Update scores display in top bar (only for scoring mode)."""
         if self.scores_label:
-            self.scores_label.config(text=f'P1: {scores[0]}  |  P2: {scores[1]}')
+            try:
+                if self.scores_label.winfo_exists():
+                    self.scores_label.config(text=f'P1: {scores[0]}  |  P2: {scores[1]}')
+            except Exception:
+                pass
     
     def set_board_callback(self, callback):
         """Set callback for board cell clicks."""
         if self.btns:
             for r in range(8):
                 for c in range(8):
-                    self.btns[r][c].config(command=lambda rr=r, cc=c: callback(rr, cc))
+                    try:
+                        if self.btns[r][c].winfo_exists():
+                            self.btns[r][c].config(command=lambda rr=r, cc=c: callback(rr, cc))
+                    except Exception:
+                        pass
     
     def show_end_screen(self, result, reason, mode_value, scores, on_play_again, on_back_menu):
         """Render the end game screen."""
@@ -386,6 +399,11 @@ class UIRenderer:
         """Mark a cell as selected by a player."""
         if not self.btns:
             return
+        try:
+            if not self.btns[r][c].winfo_exists():
+                return
+        except Exception:
+            return
         b = self.btns[r][c]
         symbols = {0: '★', 1: '◆'}
         colors = {0: self.colors.NEON_GREEN, 1: self.colors.NEON_YELLOW}
@@ -401,6 +419,11 @@ class UIRenderer:
         shown = []
         for (rr, cc) in coords:
             if 0 <= rr < 8 and 0 <= cc < 8:
+                try:
+                    if not self.btns[rr][cc].winfo_exists():
+                        continue
+                except Exception:
+                    continue
                 b = self.btns[rr][cc]
                 prev = (b['text'], b['bg'], b['fg'])
                 shown.append(((rr, cc), prev))
@@ -409,12 +432,15 @@ class UIRenderer:
 
         def finalise():
             for (rr, cc), prev in shown:
-                if self.btns:
-                    b = self.btns[rr][cc]
-                    if (rr, cc) == (r, c):
-                        b.config(text='☠', bg=self.colors.NEON_PINK, fg=self.colors.WHITE_TEXT)
-                    else:
-                        b.config(bg='#ff9770', fg='black')
+                try:
+                    if self.btns and self.btns[rr][cc].winfo_exists():
+                        b = self.btns[rr][cc]
+                        if (rr, cc) == (r, c):
+                            b.config(text='☠', bg=self.colors.NEON_PINK, fg=self.colors.WHITE_TEXT)
+                        else:
+                            b.config(bg='#ff9770', fg='black')
+                except Exception:
+                    pass
 
         root.after(300, finalise)
     
@@ -424,6 +450,11 @@ class UIRenderer:
             return
         for r in range(8):
             for c in range(8):
+                try:
+                    if not self.btns[r][c].winfo_exists():
+                        continue
+                except Exception:
+                    continue
                 if my_turn:
                     b = self.btns[r][c]
                     if b['text'] == '□':
@@ -438,4 +469,9 @@ class UIRenderer:
             return
         for r in range(8):
             for c in range(8):
-                self.btns[r][c].config(state='disabled')
+                try:
+                    if self.btns[r][c].winfo_exists():
+                        self.btns[r][c].config(state='disabled')
+                except Exception:
+                    # Widget may have been destroyed
+                    pass

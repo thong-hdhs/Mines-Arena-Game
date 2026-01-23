@@ -221,7 +221,7 @@ class NeonMinesGame:
     
     def _tick_server(self):
         """Update timer based on server time."""
-        if not self.server_start_time or not self.ui.timer_label:
+        if not self.server_start_time or not self.ui.timer_label or not self.ui.timer_label.winfo_exists():
             return
         
         elapsed = time.time() - self.server_start_time

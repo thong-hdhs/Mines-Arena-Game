@@ -82,13 +82,23 @@ class GameSession(threading.Thread):
                 if readable:
                     # Check which socket has data
                     if cur_sock in readable:
-                        req = recv_msg(cur_sock, timeout=0.1)
+                        try:
+                            req = recv_msg(cur_sock, timeout=0.1)
+                        except Exception:
+                            # Connection error, treat as disconnect
+                            self._end_due_to_disconnect(cur, reason='connection_lost')
+                            return
                         if req and req.get('type') == 'leave':
                             # Current player sent leave
                             self._end_due_to_disconnect(cur, reason='opponent_quit')
                             return
                     if other_sock in readable and req is None:
-                        msg = recv_msg(other_sock, timeout=0.1)
+                        try:
+                            msg = recv_msg(other_sock, timeout=0.1)
+                        except Exception:
+                            # Connection error, treat as disconnect
+                            self._end_due_to_disconnect(other, reason='connection_lost')
+                            return
                         if msg and msg.get('type') == 'leave':
                             # Other player left while waiting
                             self._end_due_to_disconnect(other, reason='opponent_quit')
@@ -121,7 +131,12 @@ class GameSession(threading.Thread):
                 r = int(req.get('r'))
                 c = int(req.get('c'))
                 if (r,c) in self.selected:
-                    send_msg(sock, {'type':'error','msg':'cell already chosen'})
+                    try:
+                        send_msg(sock, {'type':'error','msg':'cell already chosen'})
+                    except Exception:
+                        # Client disconnected
+                        self._end_due_to_disconnect(cur, reason='connection_lost')
+                        return
                     continue
                 self.selected[(r,c)] = cur
                 if (r,c) in self.mines:
@@ -166,7 +181,12 @@ class GameSession(threading.Thread):
                 self.turn = other
                 # broadcast update
                 for i,s in enumerate(self.socks):
-                    send_msg(s, {'type':'update','selected':[(k[0],k[1],v) for k,v in self.selected.items()], 'scores':self.scores})
+                    try:
+                        send_msg(s, {'type':'update','selected':[(k[0],k[1],v) for k,v in self.selected.items()], 'scores':self.scores})
+                    except Exception:
+                        # Client disconnected, end game
+                        self._end_due_to_disconnect(i, reason='connection_lost')
+                        return
 
                 # If all cells chosen or other end condition, end
                 if len(self.selected) >= 64:

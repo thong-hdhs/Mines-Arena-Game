@@ -82,9 +82,13 @@ class NetworkHandler:
     def _net_reader(self):
         """Background thread: read messages from socket and queue them."""
         while self.sock:
-            msg = recv_msg(self.sock, timeout=None)
-            if msg is None:
+            try:
+                msg = recv_msg(self.sock, timeout=None)
+                if msg is None:
+                    break
+                self.netq.put(msg)
+            except Exception:
+                # Connection error, break the loop
                 break
-            self.netq.put(msg)
         # Signal disconnect
         self.netq.put({'type': 'disconnect'})
